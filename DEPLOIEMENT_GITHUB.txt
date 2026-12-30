@@ -1,0 +1,15 @@
+MR.ND PERFORMANCE V2 — PACK GITHUB ORGANISÉ
+
+Dans le dépôt GitHub, les chemins doivent être exactement :
+- public/index.html
+- netlify/functions/create-checkout.mjs
+- netlify/functions/create-upload-url.mjs
+- netlify/functions/stripe-webhook.mjs
+- netlify.toml
+- package.json
+- supabase-orders.sql
+- README_SETUP_V2.txt
+
+IMPORTANT : ne téléverse pas le dossier MRND_Performance_V2 comme dossier racine dans le dépôt. Ouvre-le et téléverse son CONTENU à la racine du dépôt. Le dossier netlify doit contenir un seul sous-dossier functions.
+
+Ce pack est un starter technique à tester en mode Stripe test. Il ne contient pas encore d’espace admin ni d’envoi automatisé du fichier final. Ne pas lancer de paiements réels avant tests et conformité.
