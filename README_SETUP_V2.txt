@@ -1,34 +1,41 @@
-MR.ND PERFORMANCE V2 — upload ECU avant paiement + webhook Stripe
+MR.ND PERFORMANCE — Correctif intégration Stripe / Supabase
 
-Le client choisit une prestation, renseigne son véhicule et son e-mail, dépose le fichier d'origine dans un bucket Supabase privé, puis paie via Stripe. La commande passe au statut paid_to_process uniquement après webhook Stripe signé. Le client ne voit aucun nom de logiciel de traitement.
-Ce starter n'automatise PAS encore l'espace admin, le traitement, l'envoi du fichier final ni la suppression programmée des commandes abandonnées. Ne pas lancer de vente réelle avant tests complets et conformité.
+STRUCTURE ATTENDUE
+- public/index.html
+- netlify/functions/create-upload-url.mjs
+- netlify/functions/create-checkout.mjs
+- netlify/functions/stripe-webhook.mjs
+- netlify.toml
+- package.json
+- supabase-orders.sql
 
-PRÉREQUIS
-- Projet Supabase + Storage bucket privé `ecu-orders`
-- Table orders : exécuter supabase-orders.sql dans Supabase SQL Editor
-- Stripe webhook (checkout.session.completed) vers https://TON-DOMAINE/.netlify/functions/stripe-webhook
-- Dans Netlify env vars :
-  STRIPE_SECRET_KEY = sk_test_...
-  SUPABASE_URL = URL projet
-  SUPABASE_SERVICE_ROLE_KEY = clé service_role (secret, jamais dans GitHub/frontend)
-  SUPABASE_BUCKET = ecu-orders
-  STRIPE_WEBHOOK_SECRET = whsec_... du webhook
+SUPABASE
+- Table utilisée : public.ecu_orders
+- Bucket Storage privé : Clients ECU
+- Exécuter supabase-orders.sql dans le SQL Editor. Le script ajoute les colonnes attendues sans supprimer les commandes existantes.
+- Le bucket doit rester PRIVÉ.
 
-DÉPLOIEMENT
-1. Sauvegarde le dépôt GitHub actuel.
-2. Remplace ses fichiers par ceux de ce pack (public/, netlify/, netlify.toml, package.json, SQL, README).
-3. Dans Supabase Storage, crée le bucket ecu-orders en PRIVÉ.
-4. Exécute supabase-orders.sql.
-5. Ajoute les variables Netlify. Ne partage jamais les clés.
-6. Dans Stripe Developers > Webhooks, ajoute l'URL ci-dessus et l'événement checkout.session.completed. Copie le secret whsec_ dans Netlify.
-7. Déploie. Teste avec Stripe Sandbox et un fichier ECU d'essai non sensible.
-8. Vérifie que le paiement test crée le statut paid_to_process dans Supabase.
+VARIABLES NETLIFY (valeurs secrètes à saisir dans Netlify, jamais dans GitHub)
+- STRIPE_SECRET_KEY
+- STRIPE_WEBHOOK_SECRET
+- SUPABASE_URL
+- SUPABASE_SERVICE_ROLE_KEY
+- SUPABASE_BUCKET = Clients ECU
 
-À FINALISER avant lancement :
-- suppression automatique des fichiers/commandes non payés et abandonnés
-- admin authentifié pour lister les commandes et télécharger le fichier d'origine
-- upload du fichier final + email client et lien de téléchargement privé à durée limitée
-- contrôle serveur des prix, gestion remboursement/échec/expiration
-- CGV, mentions légales, politique confidentialité, durée de conservation et consentement
-- tests sécurité, taille/extensions, analyse antivirus
-- ne pas proposer la désactivation antipollution pour véhicules routiers.
+STRIPE
+Créer un endpoint webhook :
+https://VOTRE-DOMAINE/.netlify/functions/stripe-webhook
+Événements : checkout.session.completed et checkout.session.expired.
+Copier le secret de signature whsec_... dans STRIPE_WEBHOOK_SECRET sur Netlify.
+
+FLUX
+1. Le client transmet le fichier ECU d'origine (8 Mo max).
+2. Le fichier est envoyé dans le bucket privé, sous pending/<commande>/.
+3. La commande provisoire est enregistrée avec payment_status=unpaid.
+4. Le serveur calcule le prix depuis son catalogue, crée la session Stripe et passe la commande à payment_pending.
+5. Seul un webhook Stripe dont la signature est validée peut passer une commande payée à paid_to_process.
+6. L'expiration de la session marque la commande payment_expired.
+
+LIMITES AVANT VENTE
+Ce correctif ne fournit pas encore d'espace administrateur, de dépôt du fichier final, d'e-mail de livraison ni de suppression automatique des fichiers abandonnés. Ne pas annoncer une livraison automatisée ni lancer de ventes réelles avant les tests de bout en bout, la configuration du webhook, la vérification des variables Netlify et la mise en place de ces fonctions.
+Les commandes d'options et de calibration doivent rester conformes à la réglementation applicable. Les désactivations antipollution ne sont pas proposées pour les véhicules circulant sur route ouverte.
