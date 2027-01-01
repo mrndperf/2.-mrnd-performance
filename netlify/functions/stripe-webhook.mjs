@@ -1,9 +1,62 @@
 import Stripe from "stripe";
-const json=(d,s=200)=>new Response(JSON.stringify(d),{status:s});
-export default async(req)=>{
- if(req.method!=="POST")return json({error:"Method not allowed"},405);
- const stripe=new Stripe(process.env.STRIPE_SECRET_KEY||""),sig=req.headers.get("stripe-signature"),secret=process.env.STRIPE_WEBHOOK_SECRET;if(!secret||!sig)return json({error:"Webhook secret/signature missing"},400);
- let e;try{e=stripe.webhooks.constructEvent(await req.text(),sig,secret);}catch{return json({error:"Signature Stripe invalide"},400);}
- if(e.type==="checkout.session.completed"){const s=e.data.object,id=s.metadata?.order_id;if(s.payment_status==="paid"&&id){const url=process.env.SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY,r=await fetch(`${url}/rest/v1/orders?id=eq.${encodeURIComponent(id)}`,{method:"PATCH",headers:{apikey:key,Authorization:`Bearer ${key}`,"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify({status:"paid_to_process",stripe_payment_intent:s.payment_intent,paid_at:new Date().toISOString()})});if(!r.ok)return json({error:"Commande update failed"},500);}}
- return json({received:true});
+
+const json = (data, status = 200) => new Response(JSON.stringify(data), {
+  status, headers: { "content-type": "application/json", "cache-control": "no-store" }
+});
+
+export default async (req) => {
+  if (req.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
+  const stripeKey = process.env.STRIPE_SECRET_KEY;
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const signature = req.headers.get("stripe-signature");
+  if (!stripeKey || !webhookSecret || !supabaseUrl || !serviceKey || !signature) {
+    return json({ error: "Configuration webhook incomplète." }, 500);
+  }
+
+  const stripe = new Stripe(stripeKey);
+  let event;
+  try {
+    event = stripe.webhooks.constructEvent(await req.text(), signature, webhookSecret);
+  } catch {
+    return json({ error: "Signature Stripe invalide." }, 400);
+  }
+
+  if (event.type === "checkout.session.completed") {
+    const session = event.data.object;
+    const orderId = session.metadata?.order_id;
+    if (!orderId || session.payment_status !== "paid") return json({ received: true });
+
+    const response = await fetch(
+      `${supabaseUrl}/rest/v1/ecu_orders?id=eq.${encodeURIComponent(orderId)}&stripe_session_id=eq.${encodeURIComponent(session.id)}&payment_status=eq.pending`,
+      {
+        method: "PATCH",
+        headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "content-type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify({
+          payment_status: "paid",
+          order_status: "paid_to_process",
+          paid_at: new Date().toISOString()
+        })
+      }
+    );
+    if (!response.ok) return json({ error: "Mise à jour de la commande impossible." }, 500);
+  }
+
+  if (event.type === "checkout.session.expired") {
+    const session = event.data.object;
+    const orderId = session.metadata?.order_id;
+    if (orderId) {
+      const response = await fetch(
+        `${supabaseUrl}/rest/v1/ecu_orders?id=eq.${encodeURIComponent(orderId)}&stripe_session_id=eq.${encodeURIComponent(session.id)}&payment_status=eq.pending`,
+        {
+          method: "PATCH",
+          headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "content-type": "application/json", Prefer: "return=minimal" },
+          body: JSON.stringify({ payment_status: "expired", order_status: "payment_expired" })
+        }
+      );
+      if (!response.ok) return json({ error: "Mise à jour de l'expiration impossible." }, 500);
+    }
+  }
+  return json({ received: true });
 };
