@@ -102,7 +102,23 @@ async function loadOrders(){
         };
         actions.append(input,deliver);
       } else if(order.order_status==="quote_requested") {
-        const pending=document.createElement("span");pending.className="tag";pending.textContent="Demande à étudier — tarif non défini";actions.append(pending);
+        const pending=document.createElement("span");pending.className="tag";pending.textContent="Demande à chiffrer";actions.append(pending);
+        const serviceInput=document.createElement("input");serviceInput.type="text";serviceInput.maxLength=160;serviceInput.placeholder="Description de la prestation";
+        const priceInput=document.createElement("input");priceInput.type="number";priceInput.min="1";priceInput.max="50000";priceInput.step="0.01";priceInput.placeholder="Prix TTC en €";
+        const quoteButton=document.createElement("button");quoteButton.className="btn";quoteButton.textContent="Créer le devis et le lien de paiement";
+        quoteButton.onclick=async()=>{
+          const serviceName=serviceInput.value.trim();const price=Number(priceInput.value);
+          if(!serviceName||!Number.isFinite(price)||price<1||price>50000){show(globalMessage,"Indique une prestation et un prix compris entre 1 € et 50 000 €.","error");return;}
+          quoteButton.disabled=true;quoteButton.textContent="Création du lien…";
+          try{
+            const result=await api("/.netlify/functions/admin-create-payment",{method:"POST",body:JSON.stringify({orderId:order.id,serviceName,amountCents:Math.round(price*100)})});
+            show(globalMessage,result.emailSent?"Devis envoyé au client par e-mail.":"Lien de paiement créé. L'e-mail automatique n'a pas été envoyé : "+(result.emailWarning||"vérifie Resend."),result.emailSent?"success":"error");
+            const paymentLink=document.createElement("a");paymentLink.href=result.paymentUrl;paymentLink.target="_blank";paymentLink.rel="noopener noreferrer";paymentLink.textContent="Ouvrir le lien Stripe de cette commande";
+            globalMessage.append(document.createElement("br"),paymentLink);
+            await loadOrders();
+          }catch(e){show(globalMessage,e.message,"error");quoteButton.disabled=false;quoteButton.textContent="Réessayer la création du devis";}
+        };
+        actions.append(serviceInput,priceInput,quoteButton);
       }
       card.append(actions);
       ordersEl.append(card);
