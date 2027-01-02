@@ -80,7 +80,7 @@ drop policy if exists "admin can read own admin record" on public.admin_users;
 create policy "admin can read own admin record"
   on public.admin_users for select
   to authenticated
-  using (user_id = auth.uid());
+  using ((select auth.uid()) = user_id);
 
 -- Les commandes et événements restent non accessibles aux clients directs.
 -- L'ajout d'administrateurs se fait par une opération côté serveur / SQL contrôlée,
