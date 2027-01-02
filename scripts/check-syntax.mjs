@@ -6,8 +6,7 @@ const failures = [];
 const publicRoot = join(process.cwd(), "public");
 
 function checkJavaScript(path, source = null) {
-  const args = ["--check", "--input-type=module"];
-  if (source === null) args.push(path);
+  const args = source === null ? ["--check", path] : ["--check", "--input-type=module"];
   const result = spawnSync(process.execPath, args, {
     cwd: process.cwd(),
     input: source === null ? undefined : source,
