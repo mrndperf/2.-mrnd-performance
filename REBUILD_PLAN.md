@@ -15,7 +15,7 @@ Décisions validées
 
 Architecture cible
 - Frontend : Netlify (site statique + fonctions serverless)
-- Données et stockage privé : Supabase
+- Données et stockage privé : Supabase (bucket existant `ecu clients`, visibilité privée)
 - Paiement : Stripe Checkout + webhook signé
 - E-mails transactionnels : Resend avec domaine expéditeur vérifié
 - Code source : GitHub
@@ -54,7 +54,7 @@ H. Domaine, DNS, e-mail expéditeur et mise en production
 
 Configuration à prévoir ultérieurement
 - Domaine mrnd-performance.fr acheté ; DNS à connecter à Netlify.
-- Supabase : projet, URL, anon key, service role key, bucket privé, Auth et schéma.
+- Supabase : projet existant en région EU, URL, clé publique, service-role key, Auth et schéma. Bucket existant : identifiant exact `ecu clients` (privé).
 - Stripe : clés test/live et webhook endpoint secret.
 - Resend : clé API et domaine d'envoi vérifié (le domaine racine pourra être utilisé pour authentifier l'expéditeur après configuration DNS).
 - Netlify : variables d'environnement correspondantes.
