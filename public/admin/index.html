@@ -92,7 +92,7 @@ async function loadOrders(){
           deliver.disabled=true;deliver.textContent="Dépôt…";
           try{
             const signed=await api("/.netlify/functions/admin-upload-final",{method:"POST",body:JSON.stringify({orderId:order.id,fileName:file.name,fileSize:file.size})});
-            const put=await fetch(signed.uploadUrl,{method:"PUT",headers:{"content-type":file.type||"application/octet-stream"},body:file});
+            const uploadTarget=new URL(signed.uploadUrl,location.origin);if(signed.token&&!uploadTarget.searchParams.has("token"))uploadTarget.searchParams.set("token",signed.token);const put=await fetch(uploadTarget.toString(),{method:"PUT",headers:{"content-type":file.type||"application/octet-stream"},body:file});
             if(!put.ok)throw new Error("Le dépôt du fichier final a échoué ("+put.status+").");
             deliver.textContent="Envoi de l'e-mail…";
             await api("/.netlify/functions/admin-deliver",{method:"POST",body:JSON.stringify({orderId:order.id,filePath:signed.filePath})});
