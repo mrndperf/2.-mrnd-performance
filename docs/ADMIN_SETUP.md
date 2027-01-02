@@ -36,6 +36,12 @@ La clé publishable Supabase est publique par conception et dispose d'un fallbac
 7. Après vérification du fichier, la fonction d'envoi crée un lien signé de 48 heures et envoie l'e-mail via Resend.
 8. Le statut passe à livré seulement après confirmation de l'envoi et mise à jour en base.
 
+## Configuration Stripe test
+- L'endpoint `/.netlify/functions/stripe-webhook` doit être ajouté dans Stripe Test mode.
+- Événements : `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`.
+- Ajouter le `whsec_...` de l'endpoint de test comme `STRIPE_WEBHOOK_SECRET` dans Netlify.
+- La génération de devis bloque toute clé autre que `sk_test_...` dans cette version.
+
 ## Points non terminés
 - La mise à jour de la configuration Netlify par API a échoué avec un accès refusé ; certaines variables devront être ajoutées via le tableau de bord.
 - L'intégration Resend n'est pas activée tant que la clé API et l'expéditeur vérifié ne sont pas configurés.
