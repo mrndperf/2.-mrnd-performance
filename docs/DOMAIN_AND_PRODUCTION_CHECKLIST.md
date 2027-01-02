@@ -28,8 +28,8 @@ Environment variables
 - SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are already present in Netlify (values masked).
 - STRIPE_SECRET_KEY is present for some deploy contexts (values masked); test/live mode needs confirmation.
 - STRIPE_WEBHOOK_SECRET is not configured.
-- SUPABASE_BUCKET is still set to the old value "Clients ECU". An API update attempt returned HTTP 422; do not deploy functions until corrected to "mrnd-ecu-private".
-- RESEND_API_KEY and Supabase publishable/anon key have not yet been confirmed in Netlify.
+- SUPABASE_BUCKET still has a legacy value; new V1 functions target mrnd-ecu-private explicitly and do not depend on this variable. Avoid using legacy upload functions without reviewing their configuration.
+- RESEND_API_KEY and RESEND_FROM_EMAIL are still missing. A public Supabase publishable key is embedded where needed; service-role credentials remain server-only.
 
 Data/storage
 - Supabase project: givaymbezlenfmajgrss, region eu-west-1.
