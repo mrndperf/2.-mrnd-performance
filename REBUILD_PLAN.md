@@ -46,8 +46,8 @@ Phases de réalisation
 A. Fondation visuelle et structure du site — réalisée sur la branche de travail
 B. Schéma Supabase, stockage privé et règles RLS — appliqués et vérifiés
 C. Espace administrateur — première version du code créée ; compte Auth et URLs de redirection à configurer
-D. Formulaire de demande et dépôt ECU privé — première version créée, avec limite de requêtes et confirmation d'upload
-E. Paiement Stripe et gestion des devis — à finaliser après validation du catalogue et des prix
+D. Formulaire de demande et dépôt ECU privé — première version créée, avec limite de requêtes, confirmation d'upload et nettoyage des dépôts incomplets
+E. Gestion de devis administrateur et paiement Stripe — création de devis personnalisés et Checkout TEST prêts dans le code ; webhook vérifiant montant/devise/e-mail. Secrets et tests Stripe encore nécessaires
 F. Dépôt du fichier final et livraison Resend — code initial créé ; compte/domaine Resend et tests encore nécessaires
 G. Nettoyage des uploads abandonnés — fonction planifiée ajoutée, à tester sur un déploiement d'aperçu
 H. Tests de sécurité, légaux et de bout en bout — à faire avant lancement
