@@ -1,41 +1,69 @@
-MR.ND PERFORMANCE — Correctif intégration Stripe / Supabase
+MR.ND PERFORMANCE — RECONSTRUCTION V1
+======================================
 
-STRUCTURE ATTENDUE
-- public/index.html
-- netlify/functions/create-upload-url.mjs
-- netlify/functions/create-checkout.mjs
-- netlify/functions/stripe-webhook.mjs
-- netlify.toml
-- package.json
-- supabase-orders.sql
+DOMAIN
+- Domaine officiel confirmé : https://mrnd-performance.fr
+- Registrar : Infomaniak.
+- Le domaine est acheté. Les DNS et le HTTPS Netlify restent à connecter et vérifier.
 
-SUPABASE
-- Table utilisée : public.ecu_orders
-- Bucket Storage privé : Clients ECU
-- Exécuter supabase-orders.sql dans le SQL Editor. Le script ajoute les colonnes attendues sans supprimer les commandes existantes.
-- Le bucket doit rester PRIVÉ.
+BRANCHE DE TRAVAIL
+- Branche isolée : rebuild/v1-foundation
+- La branche main / l'ancien site restent inchangés.
+- Ne pas fusionner vers main ni publier avant les tests et la revue.
 
-VARIABLES NETLIFY (valeurs secrètes à saisir dans Netlify, jamais dans GitHub)
-- STRIPE_SECRET_KEY
-- STRIPE_WEBHOOK_SECRET
+FONDATION DÉJÀ CRÉÉE
+- Nouvelle page d'accueil sombre noir/orange dans public/index.html.
+- Plan de reconstruction et checklist domaine/production.
+- Migration Supabase : public.ecu_orders, public.admin_users, public.order_events.
+- RLS activée sur les trois tables.
+- Bucket dédié mrnd-ecu-private créé, privé, limite 8 MiB.
+- Ancien bucket ecu clients conservé sans modification.
+- Espace admin initial dans public/admin/index.html.
+- Fonctions admin : liste des commandes, téléchargement signé du fichier source, dépôt du fichier final et livraison par Resend.
+- Toutes les fonctions admin valident un jeton Supabase Auth et l'adresse autorisée mrndperf@gmail.com côté serveur.
+
+ARCHITECTURE CIBLE
+- Frontend et fonctions : Netlify.
+- Base de données, Auth et Storage privé : Supabase (région EU).
+- Paiement : Stripe Checkout + webhook signé.
+- E-mails transactionnels : Resend.
+- Code : GitHub.
+
+URLS
+- Site public actuel de production (ancien) : https://mrnd-performance.netlify.app
+- Nouveau panneau admin (après déploiement de la branche et configuration Auth) : /admin/
+- Domaine cible : https://mrnd-performance.fr
+
+VARIABLES NETLIFY
+Déjà présentes (valeurs secrètes masquées) :
 - SUPABASE_URL
 - SUPABASE_SERVICE_ROLE_KEY
-- SUPABASE_BUCKET = Clients ECU
+- STRIPE_SECRET_KEY
 
-STRIPE
-Créer un endpoint webhook :
-https://VOTRE-DOMAINE/.netlify/functions/stripe-webhook
-Événements : checkout.session.completed et checkout.session.expired.
-Copier le secret de signature whsec_... dans STRIPE_WEBHOOK_SECRET sur Netlify.
+À configurer avant activation :
+- STRIPE_WEBHOOK_SECRET
+- RESEND_API_KEY
+- RESEND_FROM_EMAIL
 
-FLUX
-1. Le client transmet le fichier ECU d'origine (8 Mo max).
-2. Le fichier est envoyé dans le bucket privé, sous pending/<commande>/.
-3. La commande provisoire est enregistrée avec payment_status=unpaid.
-4. Le serveur calcule le prix depuis son catalogue, crée la session Stripe et passe la commande à payment_pending.
-5. Seul un webhook Stripe dont la signature est validée peut passer une commande payée à paid_to_process.
-6. L'expiration de la session marque la commande payment_expired.
+Le code d'administration contient un fallback vers la clé Supabase publishable actuelle, qui n'est pas un secret. Ne jamais placer SUPABASE_SERVICE_ROLE_KEY, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET ou RESEND_API_KEY dans le frontend ou GitHub.
+SUPABASE_BUCKET n'est pas utilisé par les nouvelles fonctions V1 qui ciblent explicitement mrnd-ecu-private. La variable existante porte une ancienne valeur et sa modification via l'API Netlify a renvoyé une erreur 403/422.
 
-LIMITES AVANT VENTE
-Ce correctif ne fournit pas encore d'espace administrateur, de dépôt du fichier final, d'e-mail de livraison ni de suppression automatique des fichiers abandonnés. Ne pas annoncer une livraison automatisée ni lancer de ventes réelles avant les tests de bout en bout, la configuration du webhook, la vérification des variables Netlify et la mise en place de ces fonctions.
-Les commandes d'options et de calibration doivent rester conformes à la réglementation applicable. Les désactivations antipollution ne sont pas proposées pour les véhicules circulant sur route ouverte.
+CONFIGURATION SUPABASE AUTH À FAIRE
+- Ajouter les Redirect URLs autorisées : https://mrnd-performance.netlify.app/admin/ et https://mrnd-performance.fr/admin/.
+- Vérifier l'envoi d'un lien de connexion e-mail.
+- L'accès serveur est limité à mrndperf@gmail.com ; une autre adresse reçoit un refus 403.
+- Le compte administrateur doit être confirmé dans Supabase Auth.
+
+CONFIGURATION RESEND À FAIRE
+- Créer/activer un compte Resend.
+- Authentifier le domaine mrnd-performance.fr par les enregistrements DNS fournis par Resend.
+- Ajouter RESEND_API_KEY et RESEND_FROM_EMAIL dans Netlify (scope Functions/Runtime).
+- Ne pas lancer la livraison réelle avant un test d'e-mail.
+
+À NOTER
+- La page d'accueil est une fondation visuelle, pas encore la boutique.
+- Le formulaire client, le panier, les tarifs, et le tunnel Stripe complet restent à reconstruire.
+- Les fichiers stockés dans mrnd-ecu-private ne sont pas publics.
+- Un lien signé est temporaire ; il doit être protégé et expirer.
+- Les prestations et tarifs seront définis à la dernière étape, conformément au choix du propriétaire.
+- Ne pas proposer de suppression des systèmes antipollution sur des véhicules utilisés sur route ouverte.
