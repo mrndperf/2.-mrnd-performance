@@ -2,7 +2,7 @@ MR.ND PERFORMANCE — RECONSTRUCTION V1
 ======================================
 
 Décisions validées
-- Domaine cible : mrndperformance.fr (achat et disponibilité à confirmer par le propriétaire)
+- Domaine cible : mrnd-performance.fr (domaine acheté dans l'espace Infomaniak ; configuration DNS encore à effectuer)
 - Direction artistique : dark / noir / orange
 - Objectif : boutique complète, espace client, espace administrateur et automatisations
 - Prestations et tarifs : hors périmètre de cette première étape, à définir en dernière phase
@@ -53,10 +53,10 @@ G. Catalogue, prestations, prix et contenus commerciaux (dernière phase)
 H. Domaine, DNS, e-mail expéditeur et mise en production
 
 Configuration à prévoir ultérieurement
-- Domaine mrndperformance.fr acheté et DNS accessibles.
+- Domaine mrnd-performance.fr acheté ; DNS à connecter à Netlify.
 - Supabase : projet, URL, anon key, service role key, bucket privé, Auth et schéma.
 - Stripe : clés test/live et webhook endpoint secret.
-- Resend : clé API et domaine d'envoi vérifié.
+- Resend : clé API et domaine d'envoi vérifié (le domaine racine pourra être utilisé pour authentifier l'expéditeur après configuration DNS).
 - Netlify : variables d'environnement correspondantes.
 
 Important
