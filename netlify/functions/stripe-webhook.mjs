@@ -112,7 +112,7 @@ export default async (req) => {
     if (orderId) {
       const update = await patchOrder(supabaseUrl, serviceKey, orderId, session.id,
         { payment_status: "pending", order_status: "payment_pending" },
-        { payment_status: "expired", order_status: "payment_expired" }
+        { payment_status: "unpaid", order_status: "quote_requested", stripe_session_id: null }
       );
       if (!update.ok) return jsonResponse({ error: "Mise à jour de l'expiration impossible." }, 500);
     }
