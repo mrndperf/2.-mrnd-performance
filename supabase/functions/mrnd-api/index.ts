@@ -375,7 +375,14 @@ async function stripeWebhook(req:Request):Promise<Response>{
 }
 
 async function cleanupExpiredUploads(req:Request):Promise<Response>{
-  await requireAdmin(req);
+  const internalToken=req.headers.get("x-mrnd-cleanup-token")||"";
+  if(!internalToken) return json(req,{error:"Jeton interne requis."},401);
+  const tokenHash=hex(new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(internalToken))));
+  const authCheck=await rest("/rest/v1/rpc/verify_mrnd_cleanup_token",{
+    method:"POST",
+    body:JSON.stringify({p_token_hash:tokenHash})
+  });
+  if(!authCheck.ok || (await authCheck.json())!==true) return json(req,{error:"Jeton interne invalide."},403);
   const params=new URLSearchParams();
   params.set("select","id,original_file_path");params.set("order_status","eq.awaiting_upload");
   params.set("expires_at","lt."+new Date().toISOString());params.set("limit","100");
