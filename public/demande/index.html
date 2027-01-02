@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090a0c">
+<title>Demande ECU — MR.ND PERFORMANCE</title>
+<style>
+:root{color-scheme:dark;--bg:#090a0c;--panel:#13161b;--line:#292f37;--text:#f4f6f7;--muted:#9ba3ae;--orange:#ff6b25}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 5%,#ff6b2516,transparent 36%),var(--bg);color:var(--text);font:15px/1.55 Arial,sans-serif}
+.wrap{width:min(900px,calc(100% - 32px));margin:auto;padding:35px 0 70px}
+.brand{font-size:13px;font-weight:900;letter-spacing:.16em;color:var(--orange)}h1{font-size:40px;line-height:1.04;margin:14px 0}p{color:var(--muted)}
+.panel{margin-top:24px;padding:26px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:grid;gap:6px;margin:10px 0}.field label{font-size:12px;color:#c4cad2;font-weight:bold}
+input,textarea{width:100%;padding:13px;border:1px solid var(--line);border-radius:7px;background:#0d1014;color:white;font:inherit;outline:none}
+input:focus,textarea:focus{border-color:var(--orange)}textarea{min-height:110px;resize:vertical}
+input[type=file]{padding:10px;background:#0d1014}
+.hint{font-size:12px;color:var(--muted)}.btn{border:0;border-radius:7px;background:var(--orange);color:#111;font-weight:900;padding:14px 18px;cursor:pointer;margin-top:8px}.btn:disabled{opacity:.5;cursor:wait}
+.notice{display:none;margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:8px;background:#1a2028}.notice.error{display:block;color:#ffaaaa;border-color:#643b3b}.notice.success{display:block;color:#a7ecc0;border-color:#29533c}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}.step{border:1px solid var(--line);border-radius:8px;padding:13px}.step b{color:var(--orange);display:block}.step span{font-size:12px;color:var(--muted)}
+a{color:var(--orange);text-decoration:none}.foot{margin-top:25px;font-size:12px;color:var(--muted)}
+@media(max-width:650px){.grid,.steps{grid-template-columns:1fr}h1{font-size:32px}.panel{padding:18px}}
+</style>
+</head>
+<body><main class="wrap">
+<a href="/" class="brand">MR.ND PERFORMANCE</a>
+<h1>Parlons de votre projet ECU.</h1>
+<p>Décrivez votre véhicule et transmettez votre fichier d'origine dans notre espace privé. Nous étudierons votre demande avant de confirmer la prestation et son tarif.</p>
+<div class="steps">
+ <div class="step"><b>01 · Informations</b><span>Véhicule, moteur, calculateur et besoin.</span></div>
+ <div class="step"><b>02 · Fichier original</b><span>Dépôt privé et sécurisé, 8 Mo maximum.</span></div>
+ <div class="step"><b>03 · Étude</b><span>Nous revenons vers vous pour la suite.</span></div>
+</div>
+<form id="requestForm" class="panel">
+ <div class="grid">
+  <div class="field"><label for="customerName">Nom / prénom</label><input id="customerName" maxlength="120" autocomplete="name" placeholder="Votre nom"></div>
+  <div class="field"><label for="email">Adresse e-mail *</label><input id="email" type="email" required autocomplete="email" placeholder="vous@exemple.fr"></div>
+  <div class="field"><label for="vehicle">Véhicule *</label><input id="vehicle" required maxlength="160" placeholder="Ex. Volkswagen Golf 7 GTI"></div>
+  <div class="field"><label for="engine">Motorisation *</label><input id="engine" required maxlength="160" placeholder="Ex. 2.0 TSI 245 ch"></div>
+  <div class="field"><label for="ecu">Calculateur ECU (si connu)</label><input id="ecu" maxlength="160" placeholder="Ex. Continental Simos 18.10"></div>
+  <div class="field"><label for="file">Fichier ECU d'origine *</label><input id="file" type="file" accept=".bin,.ori,.read,.hex,.eep,.frf,.zip" required><span class="hint">Formats acceptés : BIN, ORI, READ, HEX, EEP, FRF ou ZIP. Taille maximale : 8 Mo.</span></div>
+ </div>
+ <div class="field"><label for="note">Votre demande</label><textarea id="note" maxlength="1500" placeholder="Décrivez votre objectif et les informations utiles…"></textarea></div>
+ <p class="hint">Le fichier est stocké dans un compartiment privé. L'envoi de cette demande ne déclenche aucun paiement et ne vaut pas confirmation de commande.</p>
+ <button id="submitBtn" class="btn" type="submit">Envoyer ma demande</button>
+ <div id="message" class="notice" role="status" aria-live="polite"></div>
+</form>
+<div class="foot">Une question ? <a href="mailto:mrndperf@gmail.com">mrndperf@gmail.com</a> · <a href="/">Retour à l'accueil</a></div>
+</main>
+<script>
+const form=document.getElementById("requestForm"),button=document.getElementById("submitBtn"),message=document.getElementById("message");
+function show(text,kind){message.textContent=text;message.className="notice "+kind;}
+form.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const file=document.getElementById("file").files[0];
+ if(!file){show("Sélectionne ton fichier ECU d'origine.","error");return;}
+ if(file.size>8*1024*1024){show("Le fichier dépasse la limite de 8 Mo.","error");return;}
+ button.disabled=true;button.textContent="Préparation du dépôt…";message.className="notice";
+ try{
+  const payload={
+   customerName:document.getElementById("customerName").value,
+   email:document.getElementById("email").value,
+   vehicle:document.getElementById("vehicle").value,
+   engine:document.getElementById("engine").value,
+   ecu:document.getElementById("ecu").value,
+   note:document.getElementById("note").value,
+   fileName:file.name,fileSize:file.size
+  };
+  const prepare=await fetch("/api/request-quote-upload",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});
+  const signed=await prepare.json().catch(()=>({}));
+  if(!prepare.ok)throw new Error(signed.error||"Impossible de préparer le dépôt du fichier.");
+  const target=new URL(signed.uploadUrl,location.origin);
+  target.searchParams.set("token",signed.token);
+  button.textContent="Téléversement du fichier…";
+  const put=await fetch(target.toString(),{method:"PUT",headers:{"content-type":file.type||"application/octet-stream"},body:file});
+  if(!put.ok)throw new Error("Le dépôt du fichier a échoué ("+put.status+").");
+  button.textContent="Confirmation de la demande…";
+  const confirm=await fetch("/api/confirm-quote-upload",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId:signed.orderId})});
+  const result=await confirm.json().catch(()=>({}));
+  if(!confirm.ok)throw new Error(result.error||"Impossible de confirmer la réception du fichier.");
+  show("Demande envoyée. Ton fichier a été reçu dans notre espace privé. Référence : "+result.orderId+". Aucun paiement n'a été effectué.","success");
+  form.reset();
+ }catch(error){show(error.message||"Une erreur est survenue. Réessaie ou contacte-nous.","error");}
+ finally{button.disabled=false;button.textContent="Envoyer ma demande";}
+});
+</script>
+</body></html>
