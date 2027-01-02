@@ -43,14 +43,16 @@ Sécurité obligatoire
 - Protection anti-abus/rate limiting et nettoyage des dépôts abandonnés avant ouverture.
 
 Phases de réalisation
-A. Fondation visuelle et structure du site (en cours)
-B. Schéma de données Supabase, stockage privé et règles d'accès
-C. Authentification et espace administrateur
-D. Dépôt fichier client + paiement Stripe
-E. Dépôt fichier final + e-mail Resend + lien privé
-F. Tests automatisés et tests de bout en bout en mode test
-G. Catalogue, prestations, prix et contenus commerciaux (dernière phase)
-H. Domaine, DNS, e-mail expéditeur et mise en production
+A. Fondation visuelle et structure du site — réalisée sur la branche de travail
+B. Schéma Supabase, stockage privé et règles RLS — appliqués et vérifiés
+C. Espace administrateur — première version du code créée ; compte Auth et URLs de redirection à configurer
+D. Formulaire de demande et dépôt ECU privé — première version créée, avec limite de requêtes et confirmation d'upload
+E. Paiement Stripe et gestion des devis — à finaliser après validation du catalogue et des prix
+F. Dépôt du fichier final et livraison Resend — code initial créé ; compte/domaine Resend et tests encore nécessaires
+G. Nettoyage des uploads abandonnés — fonction planifiée ajoutée, à tester sur un déploiement d'aperçu
+H. Tests de sécurité, légaux et de bout en bout — à faire avant lancement
+I. Catalogue, prestations, tarifs et contenus commerciaux — dernière phase, conformément au choix du propriétaire
+J. Domaine, DNS, HTTPS et mise en production — à finaliser en dernier
 
 Configuration à prévoir ultérieurement
 - Domaine mrnd-performance.fr acheté ; DNS à connecter à Netlify.
