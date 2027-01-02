@@ -21,6 +21,7 @@ DÉJÀ CRÉÉ
 - Espace admin initial dans public/admin/index.html.
 - Auth Supabase email link, contrôle serveur de l'identité et liste blanche mrndperf@gmail.com.
 - Endpoint de liste des demandes/commandes, téléchargement signé du fichier original, dépôt du fichier final et livraison par Resend (configuration requise).
+- Création d'un devis par l'administrateur avec prix saisi au moment de la demande, session Stripe Checkout en mode TEST et webhook signé qui vérifie montant, devise et e-mail.
 - Schéma Supabase V1 et journal d'événements.
 - Bucket dédié mrnd-ecu-private privé, 8 MiB ; ancien bucket ecu clients conservé.
 - Webhook Stripe signé conservé dans la branche, mais intégration client et tarifs pas encore activés.
@@ -31,7 +32,10 @@ FONCTIONS / ROUTES
 - GET /.netlify/functions/admin-orders
 - GET /.netlify/functions/admin-download-original?orderId=<uuid>
 - POST /.netlify/functions/admin-upload-final
+- POST /.netlify/functions/admin-create-payment
+- POST /.netlify/functions/stripe-webhook
 - POST /.netlify/functions/admin-deliver
+- Nettoyage planifié : cleanup-expired-uploads (toutes les 15 minutes)
 
 VARIABLES NETLIFY
 Déjà présentes (valeurs secrètes masquées) :
@@ -66,7 +70,7 @@ PARCOURS À TERMINER
 - Réponse/devis client avec validation du tarif.
 - Catalogue et prestations (à définir à la dernière étape).
 - Checkout Stripe avec prix côté serveur.
-- Webhook Stripe signé et mise à jour idempotente.
+- Webhook Stripe signé, mode TEST imposé, montant/devise/e-mail contrôlés et mise à jour idempotente.
 - Livraison finale Resend complète avec test boîte mail.
 - Nettoyage automatique des demandes expirées et fichiers orphelins.
 - Pages légales, confidentialité et CGV.
