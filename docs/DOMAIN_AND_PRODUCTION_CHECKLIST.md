@@ -1,40 +1,55 @@
-MR.ND PERFORMANCE — DOMAIN & PRODUCTION CHECKLIST
-===================================================
+MR.ND PERFORMANCE — CHECKLIST DOMAINE & MISE EN SERVICE
+===========================================================
 
-Canonical domain
+Domaine
 - mrnd-performance.fr
-- Registrar: Infomaniak
-- Purchase is visible in the user's Infomaniak console.
-- Expiration shown in the console: 2 January 2028.
-- DNS connection to Netlify is NOT yet confirmed.
+- Registrar : Infomaniak.
+- Domaine visible dans le Manager, expiration affichée : 2 janvier 2028.
+- Le domaine et l'hébergement Web sont deux produits distincts.
+- Dans la page de gestion du domaine, le bouton « Connecter un service » apparaît. L'association de l'hébergement Web Starter doit être confirmée dans cette fiche avant tout téléversement.
 
-Do not guess DNS values
-1. Add mrnd-performance.fr as a custom domain to the intended Netlify site.
-2. Copy the exact DNS records/target Netlify provides.
-3. Add those records in Infomaniak > Domain > Zone DNS.
-4. Configure the www subdomain as a redirect or alias according to Netlify's recommendation.
-5. Wait for DNS propagation and verify Netlify TLS/HTTPS.
-6. Only then authenticate mrnd-performance.fr in Resend for transactional sending.
+Hébergement recommandé
+- Infomaniak Web Starter gratuit inclus avec le nom de domaine.
+- Limites annoncées : 10 Mo d'espace web et 1 Go de trafic mensuel.
+- Le frontend courant pèse environ 43 Ko ; il entre dans cette limite.
+- Pas de SSH sur Starter. Préférer Web FTP fourni dans le Manager.
+- Ne pas acheter d'hébergement Web payant pour cette étape.
 
-Current Netlify site
-- Site name: mrnd-performance
-- Current primary URL: https://mrnd-performance.netlify.app
-- Production branch: main
-- New work branch: rebuild/v1-foundation
-- Do not merge or publish the rebuild until reviewed and tested.
-- Netlify team access controls currently indicate SSO required for all project deploys. Before public launch, review the visitor-access setting so customers can access the shop without a team login.
+Activation et publication
+1. Dans Infomaniak Manager, ouvrir le domaine mrnd-performance.fr.
+2. Ouvrir Services liés > Connecter un service.
+3. Sélectionner Hébergement Web Starter gratuit et associer le domaine, si le service n'est pas déjà actif.
+4. Ouvrir l'hébergement Starter et son Web FTP.
+5. Déposer le contenu du dossier public/ directement dans la racine Web, afin que index.html soit à la racine. Conserver les sous-dossiers admin/, demande/, merci/, mentions-legales/, confidentialite/ et cgv/.
+6. Vérifier https://mrnd-performance.fr et le certificat SSL.
+7. Ne modifier aucun enregistrement DNS manuellement sans suivre les valeurs exactes affichées par Infomaniak. L'association du service peut gérer automatiquement les valeurs nécessaires.
+8. N'ajouter www que si ce sous-domaine est expressément configuré comme alias ou redirection.
 
-Environment variables
-- SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are already present in Netlify (values masked).
-- STRIPE_SECRET_KEY is present for some deploy contexts (values masked); test/live mode needs confirmation.
-- STRIPE_WEBHOOK_SECRET is not configured.
-- SUPABASE_BUCKET still has a legacy value; V1 quote/admin functions target mrnd-ecu-private explicitly and do not depend on this variable. Avoid using legacy upload functions without reviewing their configuration.
-- RESEND_API_KEY and RESEND_FROM_EMAIL are still missing. A public Supabase publishable key is embedded where needed; service-role credentials remain server-only.
+Architecture actuelle
+- Frontend : Infomaniak Web Starter (site statique).
+- Backend/API : Supabase Edge Function mrnd-api.
+- Base et Storage : Supabase EU, bucket privé mrnd-ecu-private.
+- Stripe : mode test uniquement.
+- E-mails : Resend, domaine expéditeur à authentifier.
 
-Data/storage
-- Supabase project: givaymbezlenfmajgrss, region eu-west-1.
-- New private bucket: mrnd-ecu-private, max 8 MiB.
-- Old private bucket: ecu clients, preserved and untouched.
-- Database schema migration applied and verified; tables have RLS enabled.
+Éléments Supabase
+- Projet : givaymbezlenfmajgrss.
+- Fonction : mrnd-api, active version 3.
+- API base : https://givaymbezlenfmajgrss.supabase.co/functions/v1/mrnd-api
+- Tables et RLS créées.
+- Nettoyage pg_cron actif toutes les heures à la minute 15.
 
-No customer orders or production sales should be switched on until Stripe webhook verification, admin authorization, upload/download security, email delivery, legal terms and end-to-end testing are complete.
+Secrets à ajouter dans Supabase Edge Function Secrets
+- STRIPE_SECRET_KEY (sk_test_...)
+- STRIPE_WEBHOOK_SECRET (whsec_...)
+- RESEND_API_KEY
+- RESEND_FROM_EMAIL
+
+Configuration
+- Supabase Auth Site URL : https://mrnd-performance.fr
+- Redirect URL : https://mrnd-performance.fr/admin/
+- Créer/confirmer mrndperf@gmail.com dans Supabase Auth.
+- Stripe TEST webhook : https://givaymbezlenfmajgrss.supabase.co/functions/v1/mrnd-api/stripe-webhook
+- Resend : authentifier mrnd-performance.fr via les enregistrements exacts fournis par Resend.
+
+Ventes désactivées tant que les tests fonctionnels, les secrets, la vérification des e-mails et les documents légaux ne sont pas finalisés.
