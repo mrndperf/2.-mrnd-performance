@@ -36,7 +36,9 @@ export default async (req) => {
         body: JSON.stringify({
           payment_status: "paid",
           order_status: "paid_to_process",
-          paid_at: new Date().toISOString()
+          paid_at: new Date().toISOString(),
+          stripe_payment_intent_id: typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id || null,
+          updated_at: new Date().toISOString()
         })
       }
     );
@@ -52,7 +54,7 @@ export default async (req) => {
         {
           method: "PATCH",
           headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "content-type": "application/json", Prefer: "return=minimal" },
-          body: JSON.stringify({ payment_status: "expired", order_status: "payment_expired" })
+          body: JSON.stringify({ payment_status: "expired", order_status: "payment_expired", updated_at: new Date().toISOString() })
         }
       );
       if (!response.ok) return json({ error: "Mise à jour de l'expiration impossible." }, 500);
