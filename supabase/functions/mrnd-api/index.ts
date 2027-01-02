@@ -169,8 +169,8 @@ async function requestQuoteUpload(req:Request):Promise<Response> {
     body:JSON.stringify({
       id,customer_email:email,customer_name:customerName||null,vehicle,engine,ecu:ecu||null,
       original_file_path:filePath,original_file_name:fileName,original_file_size:fileSize,
-      payment_status:"unpaid",order_status:"awaiting_upload",service_name:"Demande de devis",
-      customer_note:customerNote||null,expires_at:new Date(Date.now()+24*60*60*1000).toISOString()
+      payment_status:"unpaid",order_status:"awaiting_upload",service_name:"Demande de devis",amount_eur:0,
+      customer_note:customerNote||null,expires_at:new Date(Date.now()+2*60*60*1000).toISOString()
     })
   });
   if(!insert.ok) return json(req,{error:"Impossible d'enregistrer la demande."},502);
@@ -266,7 +266,7 @@ async function adminCreatePayment(req:Request):Promise<Response> {
   params.set("line_items[0][price_data][unit_amount]",String(cents));
   params.set("line_items[0][quantity]","1");
   const sessionResponse=await fetch("https://api.stripe.com/v1/checkout/sessions",{
-    method:"POST",headers:{Authorization:"Bearer "+STRIPE_SECRET_KEY,"content-type":"application/x-www-form-urlencoded"},
+    method:"POST",headers:{Authorization:"Bearer "+STRIPE_SECRET_KEY,"content-type":"application/x-www-form-urlencoded","Idempotency-Key":"mrnd-quote-"+id+"-"+cents},
     body:params
   });
   const session=await readJson(sessionResponse);
@@ -323,7 +323,13 @@ async function verifyStripeSignature(payload:string,header:string,secret:string)
   const key=await crypto.subtle.importKey("raw",encoder.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
   const digest=new Uint8Array(await crypto.subtle.sign("HMAC",key,encoder.encode(timestamp+"."+payload)));
   const expected=hex(digest);
-  return signatures.some(value=>value.length===expected.length&&value.toLowerCase()===expected);
+  return signatures.some(value=>{
+    const received=value.toLowerCase();
+    if(received.length!==expected.length) return false;
+    let diff=0;
+    for(let i=0;i<expected.length;i++) diff |= received.charCodeAt(i) ^ expected.charCodeAt(i);
+    return diff===0;
+  });
 }
 async function stripeWebhook(req:Request):Promise<Response>{
   if(!STRIPE_SECRET_KEY.startsWith("sk_test_")||!STRIPE_WEBHOOK_SECRET.startsWith("whsec_")) return json(req,{error:"Webhook Stripe de test non configuré."},503);
