@@ -22,6 +22,7 @@ h1{font-size:34px;margin:8px 0 5px}h2{font-size:18px;margin:0 0 12px}.muted{colo
 .hidden{display:none!important}.small{font-size:12px;color:var(--muted)}
 @media(max-width:600px){main{padding:22px 14px} .meta{grid-template-columns:1fr}h1{font-size:29px}}
 </style>
+<script src="/supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -47,8 +48,7 @@ h1{font-size:34px;margin:8px 0 5px}h2{font-size:18px;margin:0 0 12px}.muted{colo
 </section>
 </main>
 <script>
-const SUPABASE_URL = "https://givaymbezlenfmajgrss.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_vNS9nMs-MrCiy9WE0KYuqg_tmyGZXqx";
+const {supabaseUrl:SUPABASE_URL,publishableKey:SUPABASE_PUBLISHABLE_KEY,apiBase:API_BASE}=window.MRND_CONFIG;
 const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const loginBox=document.getElementById("login"), dashboard=document.getElementById("dashboard");
 const loginMessage=document.getElementById("loginMessage"), globalMessage=document.getElementById("globalMessage");
@@ -58,7 +58,7 @@ function show(el,msg,kind=""){el.textContent=msg;el.className="notice"+(kind?" "
 async function api(path,options={}){
   const {data:{session}}=await client.auth.getSession();
   if(!session)throw new Error("Session expirée. Reconnecte-toi.");
-  const response=await fetch(path,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+session.access_token,"content-type":"application/json"}});
+  const response=await fetch(API_BASE+"/"+path,{...options,headers:{...(options.headers||{}),apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+session.access_token,"content-type":"application/json"}});
   const body=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(body.error||"Erreur serveur.");
   return body;
@@ -67,7 +67,7 @@ async function loadOrders(){
   if(loadingOrders)return; loadingOrders=true;
   ordersEl.innerHTML='<div class="panel muted">Chargement des commandes…</div>';
   try{
-    const result=await api("/.netlify/functions/admin-orders");
+    const result=await api("admin-orders");
     ordersEl.innerHTML="";
     if(!result.orders.length){ordersEl.innerHTML='<div class="panel muted">Aucune commande enregistrée pour le moment.</div>';return;}
     for(const order of result.orders){
@@ -82,7 +82,7 @@ async function loadOrders(){
       card.append(meta);
       const actions=document.createElement("div");actions.className="actions";
       const original=document.createElement("button");original.className="btn secondary";original.textContent="Télécharger l'original";
-      original.onclick=async()=>{try{const r=await api("/.netlify/functions/admin-download-original?orderId="+encodeURIComponent(order.id));window.open(r.url,"_blank","noopener");}catch(e){show(globalMessage,e.message,"error");}};
+      original.onclick=async()=>{try{const r=await api("admin-download-original?orderId="+encodeURIComponent(order.id));window.open(r.url,"_blank","noopener");}catch(e){show(globalMessage,e.message,"error");}};
       actions.append(original);
       if(order.payment_status==="paid"&&order.order_status==="paid_to_process"){
         const input=document.createElement("input");input.type="file";input.accept=".bin,.ori,.read,.hex,.eep,.frf,.zip";
@@ -96,13 +96,13 @@ async function loadOrders(){
           try{
             if(!pendingFinalPath){
               deliver.textContent="Dépôt…";
-              const signed=await api("/.netlify/functions/admin-upload-final",{method:"POST",body:JSON.stringify({orderId:order.id,fileName:file.name,fileSize:file.size})});
+              const signed=await api("admin-upload-final",{method:"POST",body:JSON.stringify({orderId:order.id,fileName:file.name,fileSize:file.size})});
               const uploadTarget=new URL(signed.uploadUrl,location.origin);if(signed.token&&!uploadTarget.searchParams.has("token"))uploadTarget.searchParams.set("token",signed.token);const put=await fetch(uploadTarget.toString(),{method:"PUT",headers:{"content-type":file.type||"application/octet-stream"},body:file});
               if(!put.ok)throw new Error("Le dépôt du fichier final a échoué ("+put.status+").");
               pendingFinalPath=signed.filePath;
             }
             deliver.textContent="Envoi de l'e-mail…";
-            await api("/.netlify/functions/admin-deliver",{method:"POST",body:JSON.stringify({orderId:order.id,filePath:pendingFinalPath})});
+            await api("admin-deliver",{method:"POST",body:JSON.stringify({orderId:order.id,filePath:pendingFinalPath})});
             pendingFinalPath=null;show(globalMessage,"Fichier livré au client par e-mail.","success");await loadOrders();
           }catch(e){show(globalMessage,e.message,"error");deliver.disabled=false;deliver.textContent=pendingFinalPath?"Réessayer l'envoi de l'e-mail":"Réessayer le dépôt";}
         };
@@ -117,7 +117,7 @@ async function loadOrders(){
           if(!serviceName||!Number.isFinite(price)||price<1||price>50000){show(globalMessage,"Indique une prestation et un prix compris entre 1 € et 50 000 €.","error");return;}
           quoteButton.disabled=true;quoteButton.textContent="Création du lien…";
           try{
-            const result=await api("/.netlify/functions/admin-create-payment",{method:"POST",body:JSON.stringify({orderId:order.id,serviceName,amountCents:Math.round(price*100)})});
+            const result=await api("admin-create-payment",{method:"POST",body:JSON.stringify({orderId:order.id,serviceName,amountCents:Math.round(price*100)})});
             show(globalMessage,result.emailSent?"Devis envoyé au client par e-mail.":"Lien de paiement créé. L'e-mail automatique n'a pas été envoyé : "+(result.emailWarning||"vérifie Resend."),result.emailSent?"success":"error");
             const paymentLink=document.createElement("a");paymentLink.href=result.paymentUrl;paymentLink.target="_blank";paymentLink.rel="noopener noreferrer";paymentLink.textContent="Ouvrir le lien Stripe de cette commande";
             globalMessage.append(document.createElement("br"),paymentLink);
