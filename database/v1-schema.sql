@@ -38,6 +38,7 @@ alter table public.ecu_orders add column if not exists customer_name text;
 alter table public.ecu_orders add column if not exists original_file_name text;
 alter table public.ecu_orders add column if not exists original_file_size bigint;
 alter table public.ecu_orders add column if not exists final_file_name text;
+alter table public.ecu_orders add column if not exists amount_cents integer;
 alter table public.ecu_orders add column if not exists service_id text;
 alter table public.ecu_orders add column if not exists currency text not null default 'eur';
 alter table public.ecu_orders add column if not exists stripe_payment_intent_id text;
@@ -85,5 +86,6 @@ create policy "admin can read own admin record"
 -- L'ajout d'administrateurs se fait par une opération côté serveur / SQL contrôlée,
 -- jamais depuis le navigateur public.
 
--- Le bucket "Clients ECU" doit être créé dans Storage et rester PRIVÉ.
--- Les fichiers originaux et finaux ne doivent jamais être dans un bucket public.
+-- Bucket privé dédié créé dans Storage : mrnd-ecu-private.
+-- Limite configurée : 8 Mo. Les fichiers originaux et finaux ne doivent jamais être publics.
+-- L'ancien bucket `ecu clients` est conservé sans changement.
