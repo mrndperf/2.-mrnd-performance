@@ -17,11 +17,12 @@ export default async (req) => {
   const ecu = String(body?.ecu || "").trim().slice(0, 160);
   const customerName = String(body?.customerName || "").trim().slice(0, 120);
   const customerNote = String(body?.note || "").trim().slice(0, 1500);
-  const fileName = safeFileName(body?.fileName);
+  const rawFileName = String(body?.fileName || "").trim();
+  const fileName = safeFileName(rawFileName);
   const fileSize = body?.fileSize;
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !vehicle || !engine ||
-      !Number.isInteger(fileSize) || fileSize < 1 || fileSize > MAX_SIZE || !ALLOWED.test(fileName)) {
+      !Number.isInteger(fileSize) || fileSize < 1 || fileSize > MAX_SIZE || !rawFileName || !ALLOWED.test(fileName)) {
     return jsonResponse({ error: "Informations invalides. Vérifie l'e-mail, le véhicule et le fichier (8 Mo maximum, BIN/ORI/READ/HEX/EEP/FRF/ZIP)." }, 400);
   }
 
