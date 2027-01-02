@@ -9,8 +9,10 @@ const ALLOWED_FILE = /\.(bin|ori|read|hex|eep|frf|zip)$/i;
 const encoder = new TextEncoder();
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || "";
+const secretKeyMap = (() => { try { return JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); } catch { return {}; } })();
+const publishableKeyMap = (() => { try { return JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}"); } catch { return {}; } })();
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY") || secretKeyMap.default || "";
+const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || publishableKeyMap.default || "";
 const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") || "";
 const STRIPE_WEBHOOK_SECRET = Deno.env.get("STRIPE_WEBHOOK_SECRET") || "";
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") || "";
@@ -247,7 +249,7 @@ async function adminCreatePayment(req:Request):Promise<Response> {
   claimUrl.searchParams.set("id","eq."+id);claimUrl.searchParams.set("payment_status","eq.unpaid");claimUrl.searchParams.set("order_status","eq.quote_requested");
   const claimedResponse=await rest(claimUrl.pathname+claimUrl.search.toString(),{
     method:"PATCH",headers:{"Prefer":"return=representation"},
-    body:JSON.stringify({order_status:"payment_creating",service_name:serviceName,amount_cents:cents,currency:"eur"})
+    body:JSON.stringify({order_status:"payment_creating",service_name:serviceName,amount_cents:cents,amount_eur:Math.round(cents/100),currency:"eur"})
   });
   const claimed=await readJson(claimedResponse);
   const order=Array.isArray(claimed)?claimed[0]:null;
@@ -266,7 +268,7 @@ async function adminCreatePayment(req:Request):Promise<Response> {
   params.set("line_items[0][price_data][unit_amount]",String(cents));
   params.set("line_items[0][quantity]","1");
   const sessionResponse=await fetch("https://api.stripe.com/v1/checkout/sessions",{
-    method:"POST",headers:{Authorization:"Bearer "+STRIPE_SECRET_KEY,"content-type":"application/x-www-form-urlencoded","Idempotency-Key":"mrnd-quote-"+id+"-"+cents},
+    method:"POST",headers:{Authorization:"Bearer "+STRIPE_SECRET_KEY,"content-type":"application/x-www-form-urlencoded","Idempotency-Key":"mrnd-quote-"+id+"-"+cents+"-"+Math.floor(Date.now()/1000)},
     body:params
   });
   const session=await readJson(sessionResponse);
