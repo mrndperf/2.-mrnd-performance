@@ -1,51 +1,51 @@
-# Administration MR.ND PERFORMANCE — mise en service
+# Administration MR.ND PERFORMANCE — Supabase
 
-## Adresse du panneau
-Après déploiement de la branche de reconstruction, le panneau sera disponible sur `/admin/`.
+## Accès
+- URL : https://mrnd-performance.fr/admin/
+- Adresse autorisée par le serveur : mrndperf@gmail.com.
+- Connexion via lien magique Supabase Auth.
+- La fonction Edge vérifie la session auprès de Supabase Auth et refuse toute autre adresse e-mail.
 
-## Compte autorisé
-L'accès est restreint côté serveur à `mrndperf@gmail.com`. Le formulaire envoie un lien de connexion Supabase Auth à cette adresse. Les autres adresses sont refusées par les fonctions serveur, même si elles peuvent créer une session Supabase.
+## Configuration Supabase Auth
+Dans Authentication > URL Configuration :
+- Site URL : https://mrnd-performance.fr
+- Redirect URL : https://mrnd-performance.fr/admin/
+- Ajouter https://www.mrnd-performance.fr/admin/ seulement si www est activé et autorisé.
 
-Le compte doit être créé et confirmé dans Supabase Auth. Le fournisseur e-mail doit autoriser l'envoi de liens de connexion.
+Le compte mrndperf@gmail.com doit exister et être confirmé dans Supabase Auth. Le fournisseur e-mail Supabase doit envoyer les liens de connexion. Il faut tester le message avant de mettre le panneau à disposition.
 
-## Redirect URLs Supabase Auth
-Ajouter explicitement ces URL dans Authentication > URL Configuration :
-- `https://mrnd-performance.netlify.app/admin/`
-- `https://mrnd-performance.fr/admin/`
+## Fonction Edge
+- Fonction : mrnd-api
+- URL : https://givaymbezlenfmajgrss.supabase.co/functions/v1/mrnd-api
+- Version active : 3
+- L'authentification JWT de la passerelle est désactivée car la fonction gère elle-même l'authentification admin. Les opérations admin vérifient explicitement l'access token et l'adresse autorisée.
+- Le webhook Stripe vérifie sa signature cryptographique avant de traiter l'événement.
 
-Ne pas utiliser un wildcard large pour les redirections administrateur.
-
-## Variables nécessaires côté Netlify
-Déjà présentes selon l'audit :
-- `SUPABASE_URL`
-- `SUPABASE_SERVICE_ROLE_KEY`
-
-À ajouter avant la livraison :
-- `RESEND_API_KEY` — clé secrète Resend.
-- `RESEND_FROM_EMAIL` — expéditeur sur un domaine authentifié, par exemple `MR.ND PERFORMANCE <fichiers@mrnd-performance.fr>`.
-
-La clé publishable Supabase est publique par conception et dispose d'un fallback dans les fonctions d'administration. Elle ne donne aucun droit service-role.
-
-## Flux d'administration
-1. Ouvrir `/admin/` et demander un lien de connexion.
+## Parcours administrateur
+1. Ouvrir /admin/ et demander le lien de connexion.
 2. Ouvrir le lien depuis le même navigateur.
-3. Voir les commandes payées en attente de traitement.
-4. Télécharger le fichier source via un lien signé privé de courte durée.
-5. Sélectionner le fichier final (BIN/ORI/READ/HEX/EEP/FRF/ZIP, 8 MiB maximum).
-6. Déposer le fichier dans le bucket privé `mrnd-ecu-private`.
-7. Après vérification du fichier, la fonction d'envoi crée un lien signé de 48 heures et envoie l'e-mail via Resend.
-8. Le statut passe à livré seulement après confirmation de l'envoi et mise à jour en base.
+3. Consulter les demandes avec le véhicule, le calculateur, le nom du client et le commentaire.
+4. Télécharger le fichier source via une URL signée privée.
+5. Pour une demande quote_requested, saisir le service et le tarif TTC, puis générer un checkout Stripe de test.
+6. Si Resend est configuré, le devis et le lien de paiement sont envoyés automatiquement. Sinon, le lien Stripe est affiché dans l'administration.
+7. Le webhook n'autorise le traitement que lorsque Stripe confirme le paiement, et seulement si l'identifiant de commande, l'e-mail, la devise et le montant correspondent.
+8. Sélectionner le fichier final (BIN/ORI/READ/HEX/EEP/FRF/ZIP, 8 MiB max), le déposer dans le bucket privé et déclencher l'e-mail.
+9. Le lien de téléchargement envoyé au client expire au bout de 48 heures.
 
-## Configuration Stripe test
-- L'endpoint `/.netlify/functions/stripe-webhook` doit être ajouté dans Stripe Test mode.
-- Événements : `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`.
-- Ajouter le `whsec_...` de l'endpoint de test comme `STRIPE_WEBHOOK_SECRET` dans Netlify.
-- La génération de devis bloque toute clé autre que `sk_test_...` dans cette version.
+## Secrets à définir dans Supabase Edge Function Secrets
+- STRIPE_SECRET_KEY : clé Stripe TEST commençant par sk_test_.
+- STRIPE_WEBHOOK_SECRET : secret whsec_ du webhook Stripe TEST.
+- RESEND_API_KEY : clé secrète Resend.
+- RESEND_FROM_EMAIL : expéditeur appartenant au domaine vérifié, par exemple MR.ND PERFORMANCE <fichiers@mrnd-performance.fr>.
 
-## Points non terminés
-- La mise à jour de la configuration Netlify par API a échoué avec un accès refusé ; certaines variables devront être ajoutées via le tableau de bord.
-- L'intégration Resend n'est pas activée tant que la clé API et l'expéditeur vérifié ne sont pas configurés.
-- Les routes et la livraison doivent être testées sur un déploiement d'aperçu, jamais directement en production en premier.
-- Le formulaire client, le checkout Stripe complet, le webhook, les pages légales et le parcours de bout en bout restent à développer/tester.
+Ne jamais copier ces valeurs dans le site public ou GitHub.
 
-**Ne pas traiter ce panneau comme prêt à encaisser des commandes tant que ces tests ne sont pas validés.**
+## Nettoyage des fichiers incomplets
+Le job mrnd-cleanup-expired-ecu-uploads est actif dans pg_cron toutes les heures. Il invoque le point de terminaison protégé par un jeton stocké dans Vault. Il supprime uniquement les fichiers temporaires pending/<order-id>/... des demandes awaiting_upload expirées ; les fichiers finaux des commandes livrées ne sont pas concernés.
+
+## Limites actuelles
+- Paiements TEST uniquement.
+- L'adresse d'expéditeur Resend et le domaine doivent être vérifiés.
+- Le compte Auth doit être confirmé et les URL de redirection configurées.
+- Les devis, paiements et e-mails nécessitent un test de bout en bout avant ouverture.
+- Les documents juridiques sont des brouillons.
