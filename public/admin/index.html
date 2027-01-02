@@ -134,7 +134,7 @@ async function loadOrders(){
 }
 async function refreshAuth(){
  const {data:{session}}=await client.auth.getSession();
- if(session){loginBox.classList.add("hidden");dashboard.classList.remove("hidden");try{await api("admin-cleanup-expired",{method:"POST",body:"{}"});}catch(e){console.warn("Nettoyage des dépôts expirés reporté.",e.message);}await loadOrders();}
+ if(session){loginBox.classList.add("hidden");dashboard.classList.remove("hidden");await loadOrders();}
  else{dashboard.classList.add("hidden");loginBox.classList.remove("hidden");}
 }
 document.getElementById("loginForm").addEventListener("submit",async e=>{
