@@ -22,7 +22,7 @@ export default async (req) => {
 
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const bucket = process.env.SUPABASE_BUCKET || "Clients ECU";
+  const bucket = process.env.SUPABASE_BUCKET || "mrnd-ecu-private";
   if (!supabaseUrl || !serviceKey) return json({ error: "Configuration Supabase manquante." }, 500);
 
   const id = crypto.randomUUID();
