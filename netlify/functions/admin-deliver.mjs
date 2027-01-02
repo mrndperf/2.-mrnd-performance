@@ -1,9 +1,9 @@
-import {requireAdmin,jsonResponse,getOrder,makeSignedUrl,BUCKET,safeObjectPath} from "./_shared/admin-auth.mjs";
+import {requireAdmin,jsonResponse,getOrder,makeSignedUrl,BUCKET,safeObjectPath,readEnv} from "./_shared/admin-auth.mjs";
 const escapeHtml=(value)=>String(value??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 export default async (req)=>{
   if(req.method!=="POST") return jsonResponse({error:"Méthode non autorisée."},405);
   const auth=await requireAdmin(req); if(auth.error) return auth.error;
-  const resendKey=process.env.RESEND_API_KEY, from=process.env.RESEND_FROM_EMAIL;
+  const resendKey=readEnv("RESEND_API_KEY"), from=readEnv("RESEND_FROM_EMAIL");
   if(!resendKey||!from) return jsonResponse({error:"L'envoi des e-mails n'est pas encore configuré."},503);
   const body=await req.json().catch(()=>null);
   const id=String(body?.orderId||""), path=String(body?.filePath||"");
