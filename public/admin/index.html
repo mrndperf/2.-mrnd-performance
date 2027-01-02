@@ -87,18 +87,24 @@ async function loadOrders(){
       if(order.payment_status==="paid"&&order.order_status==="paid_to_process"){
         const input=document.createElement("input");input.type="file";input.accept=".bin,.ori,.read,.hex,.eep,.frf,.zip";
         const deliver=document.createElement("button");deliver.className="btn";deliver.textContent="Déposer et livrer";deliver.disabled=true;
-        input.onchange=()=>{deliver.disabled=!input.files?.[0];};
+        let pendingFinalPath=null;
+        input.onchange=()=>{deliver.disabled=!input.files?.[0]&&!pendingFinalPath;};
         deliver.onclick=async()=>{
-          const file=input.files?.[0];if(!file)return;
-          deliver.disabled=true;deliver.textContent="Dépôt…";
+          const file=input.files?.[0];
+          if(!pendingFinalPath&&!file)return;
+          deliver.disabled=true;
           try{
-            const signed=await api("/.netlify/functions/admin-upload-final",{method:"POST",body:JSON.stringify({orderId:order.id,fileName:file.name,fileSize:file.size})});
-            const uploadTarget=new URL(signed.uploadUrl,location.origin);if(signed.token&&!uploadTarget.searchParams.has("token"))uploadTarget.searchParams.set("token",signed.token);const put=await fetch(uploadTarget.toString(),{method:"PUT",headers:{"content-type":file.type||"application/octet-stream"},body:file});
-            if(!put.ok)throw new Error("Le dépôt du fichier final a échoué ("+put.status+").");
+            if(!pendingFinalPath){
+              deliver.textContent="Dépôt…";
+              const signed=await api("/.netlify/functions/admin-upload-final",{method:"POST",body:JSON.stringify({orderId:order.id,fileName:file.name,fileSize:file.size})});
+              const uploadTarget=new URL(signed.uploadUrl,location.origin);if(signed.token&&!uploadTarget.searchParams.has("token"))uploadTarget.searchParams.set("token",signed.token);const put=await fetch(uploadTarget.toString(),{method:"PUT",headers:{"content-type":file.type||"application/octet-stream"},body:file});
+              if(!put.ok)throw new Error("Le dépôt du fichier final a échoué ("+put.status+").");
+              pendingFinalPath=signed.filePath;
+            }
             deliver.textContent="Envoi de l'e-mail…";
-            await api("/.netlify/functions/admin-deliver",{method:"POST",body:JSON.stringify({orderId:order.id,filePath:signed.filePath})});
-            show(globalMessage,"Fichier livré au client par e-mail.","success");await loadOrders();
-          }catch(e){show(globalMessage,e.message,"error");deliver.disabled=false;deliver.textContent="Réessayer la livraison";}
+            await api("/.netlify/functions/admin-deliver",{method:"POST",body:JSON.stringify({orderId:order.id,filePath:pendingFinalPath})});
+            pendingFinalPath=null;show(globalMessage,"Fichier livré au client par e-mail.","success");await loadOrders();
+          }catch(e){show(globalMessage,e.message,"error");deliver.disabled=false;deliver.textContent=pendingFinalPath?"Réessayer l'envoi de l'e-mail":"Réessayer le dépôt";}
         };
         actions.append(input,deliver);
       } else if(order.order_status==="quote_requested") {
