@@ -11,10 +11,8 @@ export default async (req)=>{
   try{
     const order=await getOrder(auth,id);
     if(!order||order.payment_status!=="paid"||order.order_status!=="paid_to_process") return jsonResponse({error:"Commande non payée, déjà livrée ou non disponible."},409);
-    const infoUrl=auth.supabaseUrl+"/storage/v1/object/info/"+encodeURIComponent(BUCKET)+"/"+safeObjectPath(path);
-    const info=await fetch(infoUrl,{headers:{apikey:auth.serviceKey,Authorization:"Bearer "+auth.serviceKey}});
-    if(!info.ok) return jsonResponse({error:"Le fichier final est introuvable dans le stockage privé."},400);
     const filename=path.split("/").pop()||"fichier-final.bin";
+    // Creating the private signed download URL also verifies that the uploaded object exists.
     const downloadUrl=await makeSignedUrl(auth,path,172800,filename);
     const vehicle=[order.vehicle,order.engine].filter(Boolean).join(" — ");
     const html="<div style='font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#20242a;line-height:1.6'>"+
