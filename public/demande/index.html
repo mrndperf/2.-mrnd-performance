@@ -45,7 +45,9 @@ a{color:var(--orange);text-decoration:none}.foot{margin-top:25px;font-size:12px;
 </form>
 <div class="foot">Une question ? <a href="mailto:mrndperf@gmail.com">mrndperf@gmail.com</a> · <a href="/">Retour à l'accueil</a></div>
 </main>
+<script src="/supabase-config.js"></script>
 <script>
+const {apiBase:API_BASE,publishableKey:SUPABASE_KEY}=window.MRND_CONFIG;
 const form=document.getElementById("requestForm"),button=document.getElementById("submitBtn"),message=document.getElementById("message");
 function show(text,kind){message.textContent=text;message.className="notice "+kind;}
 form.addEventListener("submit",async event=>{
@@ -64,7 +66,7 @@ form.addEventListener("submit",async event=>{
    note:document.getElementById("note").value,
    fileName:file.name,fileSize:file.size
   };
-  const prepare=await fetch("/api/request-quote-upload",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});
+  const prepare=await fetch(API_BASE+"/request-quote-upload",{method:"POST",headers:{"content-type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY},body:JSON.stringify(payload)});
   const signed=await prepare.json().catch(()=>({}));
   if(!prepare.ok)throw new Error(signed.error||"Impossible de préparer le dépôt du fichier.");
   const target=new URL(signed.uploadUrl,location.origin);
@@ -73,7 +75,7 @@ form.addEventListener("submit",async event=>{
   const put=await fetch(target.toString(),{method:"PUT",headers:{"content-type":file.type||"application/octet-stream"},body:file});
   if(!put.ok)throw new Error("Le dépôt du fichier a échoué ("+put.status+").");
   button.textContent="Confirmation de la demande…";
-  const confirm=await fetch("/api/confirm-quote-upload",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId:signed.orderId})});
+  const confirm=await fetch(API_BASE+"/confirm-quote-upload",{method:"POST",headers:{"content-type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY},body:JSON.stringify({orderId:signed.orderId})});
   const result=await confirm.json().catch(()=>({}));
   if(!confirm.ok)throw new Error(result.error||"Impossible de confirmer la réception du fichier.");
   show("Demande envoyée. Ton fichier a été reçu dans notre espace privé. Référence : "+result.orderId+". Aucun paiement n'a été effectué.","success");
