@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090a0c">
+<title>Administration — MR.ND PERFORMANCE</title>
+<style>
+:root{color-scheme:dark;--bg:#090a0c;--panel:#13161b;--line:#292f37;--text:#f4f6f7;--muted:#9ba3ae;--orange:#ff6b25;--green:#73d39a;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Arial,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:32px 22px 70px}.brand{font-size:13px;font-weight:bold;letter-spacing:.15em;color:var(--orange)}
+h1{font-size:34px;margin:8px 0 5px}h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted)}
+.panel,.order{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;margin-top:20px}
+.login{max-width:480px;margin:60px auto}.field{width:100%;margin:12px 0;padding:13px;border:1px solid var(--line);border-radius:7px;background:#0d1014;color:white;font-size:15px}
+.btn{border:0;border-radius:7px;background:var(--orange);color:#111;font-weight:bold;padding:13px 17px;cursor:pointer}.btn.secondary{background:#242a32;color:#fff}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.notice{padding:12px;border-radius:7px;background:#1a2028;color:#cbd2db;margin:12px 0}.notice.error{color:#ffaaaa}.notice.success{color:#a7ecc0}
+.order-head{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;color:var(--muted);font-size:13px;margin:15px 0}
+.meta b{color:var(--text)}.tag{font-size:11px;border:1px solid #444d58;padding:4px 8px;border-radius:30px;color:#cbd2db}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.actions input{max-width:300px;color:var(--muted)}
+.hidden{display:none!important}.small{font-size:12px;color:var(--muted)}
+@media(max-width:600px){main{padding:22px 14px} .meta{grid-template-columns:1fr}h1{font-size:29px}}
+</style>
+<script src="/supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<main>
+<div class="brand">MR.ND PERFORMANCE · ADMIN</div>
+<section id="login" class="panel login">
+  <h1>Administration</h1>
+  <p class="muted">Connexion réservée au responsable MR.ND PERFORMANCE.</p>
+  <form id="loginForm">
+    <label for="email">Adresse e-mail</label>
+    <input id="email" class="field" type="email" value="mrndperf@gmail.com" readonly>
+    <button class="btn" type="submit">Recevoir mon lien sécurisé</button>
+  </form>
+  <div id="loginMessage" class="notice hidden" role="status"></div>
+</section>
+<section id="dashboard" class="hidden">
+  <div class="row">
+    <div><h1>Commandes clients</h1><p class="muted">Demandes, devis, commandes payées et livraison des fichiers ECU.</p></div>
+    <div class="actions"><button id="refresh" class="btn secondary">Actualiser</button><button id="logout" class="btn secondary">Déconnexion</button></div>
+  </div>
+  <div id="globalMessage" class="notice hidden" role="status"></div>
+  <div id="orders"></div>
+</section>
+</main>
+<script>
+const {supabaseUrl:SUPABASE_URL,publishableKey:SUPABASE_PUBLISHABLE_KEY,apiBase:API_BASE}=window.MRND_CONFIG;
+const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const loginBox=document.getElementById("login"), dashboard=document.getElementById("dashboard");
+const loginMessage=document.getElementById("loginMessage"), globalMessage=document.getElementById("globalMessage");
+const ordersEl=document.getElementById("orders");
+let loadingOrders=false;
+function show(el,msg,kind=""){el.textContent=msg;el.className="notice"+(kind?" "+kind:"");}
+async function api(path,options={}){
+  const {data:{session}}=await client.auth.getSession();
+  if(!session)throw new Error("Session expirée. Reconnecte-toi.");
+  const response=await fetch(API_BASE+"/"+path,{...options,headers:{...(options.headers||{}),apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+session.access_token,"content-type":"application/json"}});
+  const body=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(body.error||"Erreur serveur.");
+  return body;
+}
+async function loadOrders(){
+  if(loadingOrders)return; loadingOrders=true;
+  ordersEl.innerHTML='<div class="panel muted">Chargement des commandes…</div>';
+  try{
+    const result=await api("admin-orders");
+    ordersEl.innerHTML="";
+    if(!result.orders.length){ordersEl.innerHTML='<div class="panel muted">Aucune commande enregistrée pour le moment.</div>';return;}
+    for(const order of result.orders){
+      const card=document.createElement("article");card.className="order";
+      const head=document.createElement("div");head.className="order-head";
+      const title=document.createElement("h2");title.textContent=[order.vehicle,order.engine].filter(Boolean).join(" — ")||"Commande sans véhicule";
+      const tag=document.createElement("span");tag.className="tag";tag.textContent=order.order_status+" · "+order.payment_status;
+      head.append(title,tag);card.append(head);
+      const meta=document.createElement("div");meta.className="meta";
+      const values=[["Client",order.customer_name?order.customer_name+" · "+order.customer_email:order.customer_email],["Calculateur",order.ecu||"Non renseigné"],["Prestation",order.service_name||"À définir"],["Demande",order.customer_note||"Aucune précision"],["Fichier d'origine",order.original_file_name||"Fichier reçu"],["Créée",new Date(order.created_at).toLocaleString("fr-FR")],["Commande",order.id]];
+      for(const [label,value] of values){const item=document.createElement("div");const b=document.createElement("b");b.textContent=label+": ";item.append(b,document.createTextNode(String(value??"")));meta.append(item);}
+      card.append(meta);
+      const actions=document.createElement("div");actions.className="actions";
+      const original=document.createElement("button");original.className="btn secondary";original.textContent="Télécharger l'original";
+      original.onclick=async()=>{try{const r=await api("admin-download-original?orderId="+encodeURIComponent(order.id));window.open(r.url,"_blank","noopener");}catch(e){show(globalMessage,e.message,"error");}};
+      actions.append(original);
+      if(order.payment_status==="paid"&&order.order_status==="paid_to_process"){
+        const input=document.createElement("input");input.type="file";input.accept=".bin,.ori,.read,.hex,.eep,.frf,.zip";
+        const deliver=document.createElement("button");deliver.className="btn";deliver.textContent="Déposer et livrer";deliver.disabled=true;
+        let pendingFinalPath=null;
+        input.onchange=()=>{deliver.disabled=!input.files?.[0]&&!pendingFinalPath;};
+        deliver.onclick=async()=>{
+          const file=input.files?.[0];
+          if(!pendingFinalPath&&!file)return;
+          deliver.disabled=true;
+          try{
+            if(!pendingFinalPath){
+              deliver.textContent="Dépôt…";
+              const signed=await api("admin-upload-final",{method:"POST",body:JSON.stringify({orderId:order.id,fileName:file.name,fileSize:file.size})});
+              const uploadTarget=new URL(signed.uploadUrl,location.origin);if(signed.token&&!uploadTarget.searchParams.has("token"))uploadTarget.searchParams.set("token",signed.token);const put=await fetch(uploadTarget.toString(),{method:"PUT",headers:{"content-type":file.type||"application/octet-stream"},body:file});
+              if(!put.ok)throw new Error("Le dépôt du fichier final a échoué ("+put.status+").");
+              pendingFinalPath=signed.filePath;
+            }
+            deliver.textContent="Envoi de l'e-mail…";
+            await api("admin-deliver",{method:"POST",body:JSON.stringify({orderId:order.id,filePath:pendingFinalPath})});
+            pendingFinalPath=null;show(globalMessage,"Fichier livré au client par e-mail.","success");await loadOrders();
+          }catch(e){show(globalMessage,e.message,"error");deliver.disabled=false;deliver.textContent=pendingFinalPath?"Réessayer l'envoi de l'e-mail":"Réessayer le dépôt";}
+        };
+        actions.append(input,deliver);
+      } else if(order.order_status==="quote_requested") {
+        const pending=document.createElement("span");pending.className="tag";pending.textContent="Demande à chiffrer";actions.append(pending);
+        const serviceInput=document.createElement("input");serviceInput.type="text";serviceInput.maxLength=160;serviceInput.placeholder="Description de la prestation";
+        const priceInput=document.createElement("input");priceInput.type="number";priceInput.min="1";priceInput.max="50000";priceInput.step="0.01";priceInput.placeholder="Prix TTC en €";
+        const quoteButton=document.createElement("button");quoteButton.className="btn";quoteButton.textContent="Créer le devis et le lien de paiement";
+        quoteButton.onclick=async()=>{
+          const serviceName=serviceInput.value.trim();const price=Number(priceInput.value);
+          if(!serviceName||!Number.isFinite(price)||price<1||price>50000){show(globalMessage,"Indique une prestation et un prix compris entre 1 € et 50 000 €.","error");return;}
+          quoteButton.disabled=true;quoteButton.textContent="Création du lien…";
+          try{
+            const result=await api("admin-create-payment",{method:"POST",body:JSON.stringify({orderId:order.id,serviceName,amountCents:Math.round(price*100)})});
+            show(globalMessage,result.emailSent?"Devis envoyé au client par e-mail.":"Lien de paiement créé. L'e-mail automatique n'a pas été envoyé : "+(result.emailWarning||"vérifie Resend."),result.emailSent?"success":"error");
+            const paymentLink=document.createElement("a");paymentLink.href=result.paymentUrl;paymentLink.target="_blank";paymentLink.rel="noopener noreferrer";paymentLink.textContent="Ouvrir le lien Stripe de cette commande";
+            globalMessage.append(document.createElement("br"),paymentLink);
+            await loadOrders();
+          }catch(e){show(globalMessage,e.message,"error");quoteButton.disabled=false;quoteButton.textContent="Réessayer la création du devis";}
+        };
+        actions.append(serviceInput,priceInput,quoteButton);
+      }
+      card.append(actions);
+      ordersEl.append(card);
+    }
+  }catch(e){ordersEl.innerHTML="";show(globalMessage,e.message,"error");}
+  finally{loadingOrders=false;}
+}
+async function refreshAuth(){
+ const {data:{session}}=await client.auth.getSession();
+ if(session){loginBox.classList.add("hidden");dashboard.classList.remove("hidden");await loadOrders();}
+ else{dashboard.classList.add("hidden");loginBox.classList.remove("hidden");}
+}
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();loginMessage.classList.remove("hidden");show(loginMessage,"Envoi du lien de connexion…");
+ const {error}=await client.auth.signInWithOtp({email:"mrndperf@gmail.com",options:{emailRedirectTo:location.origin+"/admin/"}});
+ if(error)show(loginMessage,error.message,"error");else show(loginMessage,"Lien envoyé à mrndperf@gmail.com. Ouvre-le sur cet appareil.","success");
+});
+document.getElementById("refresh").onclick=loadOrders;
+document.getElementById("logout").onclick=async()=>{await client.auth.signOut();await refreshAuth();};
+client.auth.onAuthStateChange((_event)=>{setTimeout(refreshAuth,0);});
+refreshAuth();
+</script>
+</body></html>
