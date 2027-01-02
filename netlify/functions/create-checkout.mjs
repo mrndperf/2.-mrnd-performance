@@ -79,7 +79,7 @@ export default async (req) => {
       body: JSON.stringify({
         stripe_session_id: session.id,
         service_name: serviceName,
-        amount_eur: amount / 100,
+        amount_cents: amount,
         payment_status: "pending",
         order_status: "payment_pending"
       })
