@@ -2,64 +2,58 @@ MR.ND PERFORMANCE — RECONSTRUCTION V1
 ======================================
 
 Décisions validées
-- Domaine cible : mrnd-performance.fr (domaine acheté dans l'espace Infomaniak ; configuration DNS encore à effectuer)
-- Direction artistique : dark / noir / orange
-- Objectif : boutique complète, espace client, espace administrateur et automatisations
-- Prestations et tarifs : hors périmètre de cette première étape, à définir en dernière phase
+- Domaine officiel : mrnd-performance.fr, acheté chez Infomaniak.
+- Identité visuelle : dark / noir / orange.
+- Hébergement frontend : Infomaniak Web Starter gratuit (10 Mo / 1 Go de trafic mensuel), à confirmer/activer dans le Manager.
+- Backend : Supabase Edge Functions, PostgreSQL et Storage privé.
+- Prestations et tarifs : volontairement reportés à la dernière étape.
 
-État de cette branche
-- Nouvelle page d'accueil de base dans public/index.html.
-- Le site présente le futur parcours sans prétendre que le paiement ou la livraison sont déjà actifs.
-- Aucun déploiement de production n'a été lancé.
-- La branche main et l'ancien site restent inchangés.
+État de la branche rebuild/infomaniak-supabase
+- Site statique et formulaires prêts pour dépôt sur l'hébergement Infomaniak.
+- API Supabase Edge Function mrnd-api déployée et active (version 3 au 2 janvier 2027).
+- Formulaire de demande et dépôt de fichier original en stockage privé.
+- Espace d'administration avec authentification Supabase Auth et devis.
+- Checkout Stripe limité au mode TEST et webhook signé qui vérifie montant, devise et e-mail.
+- Livraison par Resend et lien privé signé de 48 heures, sous réserve de configuration des secrets.
+- Nettoyage automatisé par pg_cron toutes les heures, token gardé dans Supabase Vault.
+- Les documents juridiques sont encore des brouillons.
+- La branche main et le site historique restent inchangés.
+- Le nouveau site n'a pas encore été téléversé sur le domaine public.
 
-Architecture cible
-- Frontend : Netlify (site statique + fonctions serverless)
-- Données et stockage privé : Supabase (nouveau bucket dédié `mrnd-ecu-private`, privé, 8 Mo ; ancien bucket `ecu clients` conservé)
-- Paiement : Stripe Checkout + webhook signé
-- E-mails transactionnels : Resend avec domaine expéditeur vérifié
-- Code source : GitHub
+Architecture
+- Frontend : Infomaniak Web Starter, fichiers statiques dans public/.
+- API : Supabase Edge Function mrnd-api.
+- Base de données : Supabase PostgreSQL (région EU).
+- Fichiers ECU : bucket privé Supabase mrnd-ecu-private (8 MiB max).
+- Paiement : Stripe Checkout TEST avec webhook signé.
+- E-mails : Resend, domaine expéditeur à vérifier.
+- Code source : GitHub, branche rebuild/infomaniak-supabase.
 
-Parcours client cible
-1. Le client choisit une prestation après validation du catalogue.
-2. Il renseigne e-mail, véhicule, moteur, calculateur et dépose le fichier d'origine.
-3. Le fichier est stocké dans un bucket privé et lié à une commande provisoire.
-4. Le serveur vérifie la commande et crée une session Stripe avec prix côté serveur.
-5. Le webhook Stripe vérifie la signature et confirme le paiement.
-6. L'espace admin protégé liste uniquement les commandes à traiter.
-7. L'administrateur dépose le fichier final dans le stockage privé.
-8. Le serveur génère un lien temporaire et envoie l'e-mail de livraison.
-9. La commande est marquée livrée uniquement après confirmation de l'envoi.
+Étapes réalisées
+1. Achat du domaine mrnd-performance.fr.
+2. Schéma de données public.ecu_orders, public.admin_users, public.order_events, public.api_rate_limits et RLS.
+3. Création du bucket privé mrnd-ecu-private ; l'ancien bucket ecu clients est conservé.
+4. Déploiement de l'API Edge mrnd-api.
+5. Authentification administrateur contrôlée côté serveur pour mrndperf@gmail.com.
+6. Formulaire de devis et stockage temporaire d'origine, avec limitation des appels.
+7. Création de devis administrateur et flux Stripe TEST.
+8. Livraison fichier final via Resend, lien signé temporaire.
+9. pg_cron actif : mrnd-cleanup-expired-ecu-uploads, toutes les heures à :15.
+10. Pages statiques, pages de retour et brouillons légaux.
 
-Sécurité obligatoire
-- Aucun secret dans le frontend ou le dépôt Git.
-- Bucket Supabase privé.
-- Toutes les routes d'administration valident un jeton Supabase Auth côté serveur et une liste d'administrateurs autorisés.
-- Les fichiers ne sont jamais servis depuis un chemin public permanent.
-- Limites de taille et validation stricte des extensions/MIME.
-- Webhook Stripe vérifié sur le corps brut de la requête.
-- Liens de téléchargement temporaires et à usage contrôlé autant que possible.
-- Journalisation des événements sans données sensibles.
-- Protection anti-abus/rate limiting et nettoyage des dépôts abandonnés avant ouverture.
-
-Phases de réalisation
-A. Fondation visuelle et structure du site — réalisée sur la branche de travail
-B. Schéma Supabase, stockage privé et règles RLS — appliqués et vérifiés
-C. Espace administrateur — première version du code créée ; compte Auth et URLs de redirection à configurer
-D. Formulaire de demande et dépôt ECU privé — première version créée, avec limite de requêtes, confirmation d'upload et nettoyage des dépôts incomplets
-E. Gestion de devis administrateur et paiement Stripe — création de devis personnalisés et Checkout TEST prêts dans le code ; webhook vérifiant montant/devise/e-mail. Secrets et tests Stripe encore nécessaires
-F. Dépôt du fichier final et livraison Resend — code initial créé ; compte/domaine Resend et tests encore nécessaires
-G. Nettoyage des uploads abandonnés — fonction planifiée ajoutée, à tester sur un déploiement d'aperçu
-H. Tests de sécurité, légaux et de bout en bout — à faire avant lancement
-I. Catalogue, prestations, tarifs et contenus commerciaux — dernière phase, conformément au choix du propriétaire
-J. Domaine, DNS, HTTPS et mise en production — à finaliser en dernier
-
-Configuration à prévoir ultérieurement
-- Domaine mrnd-performance.fr acheté ; DNS à connecter à Netlify.
-- Supabase : projet existant en région EU, URL, clé publique, service-role key, Auth et schéma. Bucket dédié au nouveau site : `mrnd-ecu-private` (privé, limite 8 Mo). Ancien bucket `ecu clients` conservé. La variable Netlify `SUPABASE_BUCKET` est encore sur son ancienne valeur et sa mise à jour API a échoué ; à corriger avant tout déploiement.
-- Stripe : clés test/live et webhook endpoint secret.
-- Resend : clé API et domaine d'envoi vérifié (le domaine racine pourra être utilisé pour authentifier l'expéditeur après configuration DNS).
-- Netlify : variables d'environnement correspondantes.
+À faire pour publier
+A. Infomaniak : confirmer/activer Web Starter, associer mrnd-performance.fr, puis téléverser le contenu de public/ dans la racine Web via Web FTP.
+B. Vérifier le domaine et HTTPS après activation ; ne pas modifier les DNS sans les valeurs exactes affichées par le Manager.
+C. Supabase Auth : Site URL https://mrnd-performance.fr et Redirect URL https://mrnd-performance.fr/admin/. Créer et confirmer le compte mrndperf@gmail.com.
+D. Supabase Edge Function Secrets : STRIPE_SECRET_KEY (sk_test_), STRIPE_WEBHOOK_SECRET (whsec_), RESEND_API_KEY et RESEND_FROM_EMAIL.
+E. Stripe TEST : webhook à https://givaymbezlenfmajgrss.supabase.co/functions/v1/mrnd-api/stripe-webhook avec les événements documentés dans docs/INFOMANIAK_STARTER_SETUP.md.
+F. Resend : authentifier mrnd-performance.fr avec ses valeurs DNS exactes.
+G. Tests de bout en bout : connexion admin, demande fictive, fichier original, devis test, webhook, fichier final et e-mail.
+H. Compléter mentions légales, confidentialité et CGV avant l'ouverture.
 
 Important
-Ce dépôt ne constitue pas encore une boutique prête à encaisser des paiements. Ne pas annoncer de commandes actives avant les phases B à F et les tests. Les prestations proposées devront respecter la réglementation applicable aux véhicules utilisés sur route ouverte.
+- Aucun secret dans le frontend ou GitHub.
+- La clé Supabase publishable est publique par conception.
+- Les fichiers client restent privés ; aucune URL publique permanente.
+- Le code ne permet pas de paiements réels tant que la logique Stripe TEST n'est pas explicitement revue et basculée après les essais.
+- Pas de lancement commercial avant tests et documents juridiques finalisés.
